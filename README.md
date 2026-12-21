@@ -6,6 +6,9 @@ The Switch won't accept the 8BitDo dongle directly, so the Pico reads the dongle
 
 ![assembly](screenshots/3d-full-assembly.png)
 
+##Why I made this
+I had received an 8bitdo ultimate 2c controller from another hack club program. I had to leave it in the box till after finals. 2 months after receiving the box i finally opened it, and tried to use it with my switch, only to realize it didn't work with my Switch OLED. I got extremely upset and decided to build my own solution using parts available to me instead of paying 20 bucks for an official compatibility dongle without any rumble. So I built my own.
+
 ## How it works
 
 - Pico 2 W, one job per core.
