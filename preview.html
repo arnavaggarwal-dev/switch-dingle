@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>README preview</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 900px; margin: 0 auto; padding: 0 20px 60px; }
+  #bar { position: sticky; top: 0; padding: 10px 0; background: Canvas; border-bottom: 1px solid #8884; display: flex; gap: 10px; align-items: center; }
+  button { font: inherit; padding: 4px 12px; cursor: pointer; }
+  #status { opacity: .6; font-size: 14px; }
+  img { max-width: 100%; height: auto; }
+  table { border-collapse: collapse; }
+  th, td { border: 1px solid #8886; padding: 4px 10px; }
+  pre, code { background: #8883; border-radius: 4px; }
+  pre { padding: 10px; overflow: auto; }
+  code { padding: 1px 4px; }
+  pre code { padding: 0; background: none; }
+  h1, h2 { border-bottom: 1px solid #8884; padding-bottom: .2em; }
+</style>
+
+<div id="bar">
+  <button id="open">Open README file</button>
+  <span id="status">pick README_draft.md (or README.md). Updates live when you save it.</span>
+</div>
+<div id="out"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+// keep this html in the same folder as the README so images like screenshots/x.png resolve
+let handle = null, last = 0;
+const out = document.getElementById("out"), status = document.getElementById("status");
+
+function show(text, name) {
+  out.innerHTML = marked.parse(text);
+  status.textContent = name + " | " + new Date().toLocaleTimeString();
+}
+
+async function read() {
+  const f = await handle.getFile();
+  if (f.lastModified === last) return;
+  last = f.lastModified;
+  show(await f.text(), f.name);
+}
+
+document.getElementById("open").onclick = async () => {
+  if (window.showOpenFilePicker) {                 // chrome / edge: live reload
+    [handle] = await showOpenFilePicker({ types: [{ accept: { "text/markdown": [".md"] } }] });
+    last = 0;
+    await read();
+    setInterval(() => read().catch(() => {}), 1000);
+  } else {                                         // other browsers: pick again to refresh
+    const i = document.createElement("input");
+    i.type = "file"; i.accept = ".md";
+    i.onchange = async () => show(await i.files[0].text(), i.files[0].name);
+    i.click();
+  }
+};
+</script>

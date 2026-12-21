@@ -1,0 +1,239 @@
+(footprint "USB_A_SameSky_UP2-AH-1-TH_Horizontal"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Same Sky UP2-AH-1-TH USB 2.0 Type-A plug, through hole, right angle. Pattern from datasheet up2-ah-th.pdf rev 1.07")
+	(tags "usb plug type a through hole right angle")
+	(property "Reference" "J**"
+		(at 10 -8.5 0)
+		(layer "F.SilkS")
+		(uuid "af723846-616f-4e01-94bf-bae46e892d95")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Value" "UP2-AH-1-TH"
+		(at 10 8.5 0)
+		(layer "F.Fab")
+		(uuid "48547502-6b9f-4029-8469-715c07460d69")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "0e6823db-fdf3-4c5b-b9ce-8e72c0d38037")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "7aad53ef-2ae4-429d-88ad-0e3513c9e4dc")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr through_hole)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start 1.1 -4.7)
+		(end 1.1 -4.4)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "e84dadba-d0de-453b-a2f7-d188bde272f4")
+	)
+	(fp_line
+		(start 1.1 4.7)
+		(end 1.1 4.4)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(layer "F.SilkS")
+		(uuid "aab4c72b-5f17-4eac-a3cb-f415842020d6")
+	)
+	(fp_line
+		(start 5 -7)
+		(end 5 7)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "Dwgs.User")
+		(uuid "af69a866-c202-49c1-b21e-6d9f35c96d90")
+	)
+	(fp_line
+		(start -1.5 -7)
+		(end 19.9 -7)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "dadb5669-bf06-401e-a2f6-124e37f9a8e6")
+	)
+	(fp_line
+		(start -1.5 7)
+		(end -1.5 -7)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "b4685ffa-6e45-49c3-9f89-ee65e19308d0")
+	)
+	(fp_line
+		(start 19.9 -7)
+		(end 19.9 7)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "39c1c933-e21a-423f-9632-9c9846da16a0")
+	)
+	(fp_line
+		(start 19.9 7)
+		(end -1.5 7)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "F.CrtYd")
+		(uuid "03dd17a8-345b-424d-bf42-e0ccccb07a0f")
+	)
+	(fp_line
+		(start 1.1 -6)
+		(end 19.9 -6)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "1d208b7c-8aff-4089-ba04-4f652a95612d")
+	)
+	(fp_line
+		(start 1.1 6)
+		(end 1.1 -6)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "695666c3-f3c4-4531-bafc-fa12483392ca")
+	)
+	(fp_line
+		(start 19.9 -6)
+		(end 19.9 6)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "2212bf79-d0ce-4c0b-a1eb-02a097f95c95")
+	)
+	(fp_line
+		(start 19.9 6)
+		(end 1.1 6)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(layer "F.Fab")
+		(uuid "a6943863-a4d5-4a53-9d95-bd44cef8ed80")
+	)
+	(pad "" np_thru_hole circle
+		(at 2 -2.25)
+		(size 1 1)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(uuid "f48767b5-7ed2-4464-9092-1792b686a474")
+	)
+	(pad "" np_thru_hole circle
+		(at 2 2.25)
+		(size 1 1)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(uuid "c9c1795f-210c-43b7-ade7-ed6cabf88615")
+	)
+	(pad "1" thru_hole rect
+		(at 0 -3.5)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 45)
+		(uuid "c65ff2fc-b917-427a-a23f-da55ae2ea309")
+	)
+	(pad "2" thru_hole circle
+		(at 0 -1)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "a6c2bc54-0e2e-4187-8597-497b69d30e3f")
+	)
+	(pad "3" thru_hole circle
+		(at 0 1)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "828b0801-60d7-44ed-8d57-0a0dc9fc2dfd")
+	)
+	(pad "4" thru_hole circle
+		(at 0 3.5)
+		(size 1.7 1.7)
+		(drill 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "541bc74f-f74c-4983-b09f-fdc05a113812")
+	)
+	(pad "SH" thru_hole oval
+		(at 2.2 -6)
+		(size 3.4 2)
+		(drill oval 2.2 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 45)
+		(uuid "62a95b53-e093-43d9-bb5e-b9036c997f48")
+	)
+	(pad "SH" thru_hole oval
+		(at 2.2 6)
+		(size 3.4 2)
+		(drill oval 2.2 1)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(thermal_bridge_angle 45)
+		(uuid "3b2819e5-887c-4f54-8ccc-2db1732fa2b4")
+	)
+	(embedded_fonts no)
+	(model "${KIPRJMOD}/../parts/samesky_up2_ah_1_th/zip_contents/Same_Sky_UP2-AH-1-TH.step"
+		(offset
+			(xyz 19.9 0 0.35)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz -90 0 180)
+		)
+	)
+)
