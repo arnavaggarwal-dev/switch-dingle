@@ -11,10 +11,14 @@
  *   IP/Bluetooth Stack: IPv4 + Bluetooth      <- required (classic BT HID)
  *   Library:            "Pico PIO USB" (sekigon-gonnoc)
  *
- * Pair it: Switch > Controllers > Change Grip/Order, then power the Pico. The Serial monitor (USB CDC) prints progress.
+ * Pair it: Switch > Controllers > Change Grip/Order, then power the Pico. After that, press any pad button (4+ s after
+ * power-up) and it calls the Switch back (RECONNECT). The Serial monitor (USB CDC) prints progress.
  *
- * What is NOT done: rumble (the stock dongle's rumble command is unknown), shoulder buttons / triggers / stick
- * clicks / Home (their bytes are not mapped yet - add rows to BUTTONS below), diagonal d-pad.
+ * Triggers: the wake bytes put the dongle in Xbox 360 mode (00 14 ... reports) where ZL/ZR are mapped (convertXbox);
+ * the wake is retried until such a report arrives.
+ * Rumble: Switch rumble -> Xbox motor packet to the dongle (needs Xbox mode, see Triggers).
+ * What is NOT done: shoulder buttons / stick
+ * clicks / Home in the STOCK layout (their bytes are not mapped yet - add rows to BUTTONS below), diagonal d-pad.
  * The stock-format layout used here comes from a capture of the dongle: bytes 0-7 = four 16-bit LE axes centred on
  * 0x8000 (a guess: LX LY RX RY), byte 10 = face buttons / + / -, byte 11 = d-pad.
  */
@@ -32,6 +36,7 @@
 #define INVERT_LY       0      // set 1 if "stick up" shows as down
 #define INVERT_RY       0
 #define SEND_MS         15     // input report period over Bluetooth (~66 Hz)
+#define RECONNECT       1      // page the paired Switch when a pad button is pressed (not at boot: that blocked pairing); retries 4x
 #define AUTO_PAIR_LR    1      // hold L+R for 6 s after the handshake so Change Grip/Order accepts the controller
 
 // ---------------- protocol core (hardware independent, from your pico_bridge_rgb) ----------------
@@ -76,9 +81,57 @@ static void onBtData(uint16_t cid, hid_report_type_t_bt type, uint16_t report_id
   gCore.onOutput((uint8_t) report_id, report, size, millis());
 }
 
+// ---- reconnect: remember who we paired with (BTstack's link key list, plus whoever connects this session) ----
+static bd_addr_t gPeers[4];
+static uint8_t gNPeers = 0, gPeerIx = 0;
+static volatile bool gActivity = false;                      // set by core 1 on each fresh pad button press
+static void addPeer(const uint8_t* a) {
+  for (uint8_t i = 0; i < gNPeers; i++) if (!memcmp(gPeers[i], a, 6)) return;
+  if (gNPeers < 4) memcpy(gPeers[gNPeers++], a, 6);
+}
+static void loadPeers() {                                    // keys saved by earlier pairings
+  BluetoothLock lock;
+  btstack_link_key_iterator_t it;
+  bd_addr_t a; link_key_t k; link_key_type_t t;
+  if (gap_link_key_iterator_init(&it)) {
+    while (gap_link_key_iterator_get_next(&it, a, k, &t)) addPeer(a);
+    gap_link_key_iterator_done(&it);
+  }
+}
+
+// diagnostics: why does a page to the Switch fail? (status 0x04 = no answer, 0x05/0x06 = pairing key refused, 0x3E = failed to establish)
+static btstack_packet_callback_registration_t gDiagReg;
+static volatile bool gPageFailed = false;                     // an outgoing page ended with an error (0x0F = the Switch refused our address)
+static void diagHandler(uint8_t type, uint16_t, uint8_t* pkt, uint16_t) {
+  if (type != HCI_EVENT_PACKET) return;
+  switch (hci_event_packet_get_type(pkt)) {
+    case HCI_EVENT_CONNECTION_COMPLETE:
+    {
+      uint8_t st = hci_event_connection_complete_get_status(pkt);
+      Serial.printf("[bt] link up status=0x%02X\n", st);
+      if (st != 0 && st != 0x0B) {                       // failed page: make sure we stay findable/connectable for the Switch's own pairing
+        gPageFailed = true;
+        gap_discoverable_control(0); gap_discoverable_control(1);
+        gap_connectable_control(0);  gap_connectable_control(1);
+      }
+      break;
+    }
+    case HCI_EVENT_DISCONNECTION_COMPLETE:
+      Serial.printf("[bt] link down status=0x%02X reason=0x%02X\n", hci_event_disconnection_complete_get_status(pkt), hci_event_disconnection_complete_get_reason(pkt)); break;
+    case HCI_EVENT_AUTHENTICATION_COMPLETE_EVENT:
+      Serial.printf("[bt] auth status=0x%02X\n", hci_event_authentication_complete_get_status(pkt)); break;
+    case HCI_EVENT_HID_META:
+      if (hci_event_hid_meta_get_subevent_code(pkt) == HID_SUBEVENT_CONNECTION_OPENED)
+        Serial.printf("[bt] hid open status=0x%02X\n", hid_subevent_connection_opened_get_status(pkt));
+      break;
+  }
+}
+
 static void startBluetooth() {
   BluetoothLock lock;
   // CoD 0x2508 = peripheral / gamepad, country code 0x21 = US
+  gDiagReg.callback = &diagHandler;
+  hci_add_event_handler(&gDiagReg);
   gap_set_bondable_mode(1);                             // the Switch bonds with the controller (a working Pico W example does this)
   PicoBluetoothHID.startHID("Pro Controller", "Pro Controller", 0x2508, 0x21, PRO_DESC_BT, sizeof(PRO_DESC_BT));
   // The library registers a BlueKitchen Device ID record; the Switch wants Nintendo's USB VID/PID 057E:2009.
@@ -106,6 +159,7 @@ static VDev vdev;
 static uint8_t inBuf[64];
 static uint8_t gRaw[16];
 static volatile bool gHaveRaw = false;
+static volatile bool gXbox = false;                      // last report was Xbox 360 format (00 14 ...), the only one with triggers mapped
 static volatile uint32_t gInCount = 0, gXferDone = 0, gLastLen = 0;
 static volatile int gLastResult = -1, gOutRes = -1;
 static volatile uint32_t gWakeTries = 0, gOutDone = 0;
@@ -172,6 +226,7 @@ static bool v_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t result, uint
   if (tu_edpt_dir(ep_addr) == TUSB_DIR_IN) {
     gXferDone++; gLastResult = (int) result; gLastLen = xferred;   // diagnostics
     if (result == XFER_RESULT_SUCCESS && xferred >= 12) {       // need at least up to byte 11
+      gXbox = (inBuf[0] == 0x00 && inBuf[1] == 0x14);
       memcpy(gRaw, inBuf, xferred < sizeof(gRaw) ? xferred : sizeof(gRaw));
       gHaveRaw = true;
       gInCount++;
@@ -184,7 +239,7 @@ static bool v_xfer_cb(uint8_t daddr, uint8_t ep_addr, xfer_result_t result, uint
 }
 
 static void v_close(uint8_t daddr) {
-  if (vdev.daddr == daddr) { vdev.used = false; vdev.nep = 0; gHaveRaw = false; }
+  if (vdev.daddr == daddr) { vdev.used = false; vdev.nep = 0; gHaveRaw = false; gXbox = false; gWakeTries = 0; }
 }
 
 static const usbh_class_driver_t vendorDriver = { "8BITDO-STOCK", v_init, v_deinit, v_open, v_set_config, v_xfer_cb, v_close };
@@ -216,11 +271,38 @@ static void wakeService(void) {
   uint32_t now = millis();
   if (!t0) { t0 = now; last = now; return; }
   if (now - t0 < 500) return;
-  if (gInCount < 5 && gWakeTries < 60 && now - last >= 1000) {   // retry once a second until input flows
+  if (!gXbox && gWakeTries < 60 && now - last >= 1000) {         // retry once a second until Xbox-mode reports flow (stock mode has no trigger map)
     static const uint8_t wake[3] = {0x01, 0x03, 0x06};
     gWakeTries++;
     sendOut(wake, 3);
     last = now;
+  }
+}
+
+// ---- rumble: Switch HD rumble (0..100) -> Xbox 360 motor packet 00 08 00 L R 00 00 00 (same as the USB firmware) ----
+#define RUMBLE_GAIN 150     // % boost, pad motors are weak
+#define RUMBLE_MIN  12      // min nonzero %
+static uint8_t shape(uint8_t v) {                            // 0..100 -> 0..255
+  if (!v) return 0;
+  int x = v * RUMBLE_GAIN / 100;
+  if (x < RUMBLE_MIN) x = RUMBLE_MIN;
+  if (x > 100) x = 100;
+  return (uint8_t)(x * 255 / 100);
+}
+static void rumbleService(void) {
+  static uint8_t lastL = 0, lastR = 0;
+  static uint32_t lastSend = 0;
+  if (!(vdev.used && gXbox)) { lastL = lastR = 0; return; }  // only Xbox mode understands this packet
+  uint32_t now = millis();
+  uint8_t l, r;
+  gCore.getRumble(l, r, now);                                // 0 if the Switch stopped asking
+  uint8_t L = shape(l), R = shape(r);
+  bool changed = (L != lastL) || (R != lastR);
+  uint32_t since = now - lastSend;
+  // send on change (12 ms min), resend every 250 ms while on so the dongle doesnt time it out
+  if ((changed && since >= 12) || (!changed && (L | R) && since >= 250)) {
+    const uint8_t pkt[8] = {0x00, 0x08, 0x00, L, R, 0x00, 0x00, 0x00};
+    if (sendOut(pkt, 8)) { lastL = L; lastR = R; lastSend = now; }
   }
 }
 
@@ -307,6 +389,10 @@ static void inputService(void) {
     if (gRaw[0] == 0x00 && gRaw[1] == 0x14) convertXbox(gRaw, in);   // Xbox 360 wired report (20 bytes, 00 14 ...)
     else convert(gRaw, in);                                           // the 15-byte stock layout from the capture
   }
+  static bool wasDown = false;
+  bool down = (in.right | in.left | in.shared) != 0;
+  if (down && !wasDown) gActivity = true;                           // fresh press only
+  wasDown = down;
 #if AUTO_PAIR_LR
   // Change Grip/Order only registers a new controller while L+R is pressed: hold both for a while after the
   // Switch connects. Harmless otherwise (a brief L+R at first connect).
@@ -329,7 +415,12 @@ void setup() {
   // PIO-USB takes fixed PIO/DMA numbers, so let it start before the Bluetooth chip claims its own
   for (uint32_t t = millis(); !gHostStarted && millis() - t < 3000;) delay(1);
 
-  PicoBluetoothHID.setOpenedCB([](uint8_t, uint16_t, uint8_t*, uint16_t) { gBtOpened = true; });
+  PicoBluetoothHID.setOpenedCB([](uint8_t, uint16_t, uint8_t* pkt, uint16_t) {
+    bd_addr_t a;
+    hid_subevent_connection_opened_get_bd_addr(pkt, a);
+    addPeer(a);
+    gBtOpened = true;
+  });
   PicoBluetoothHID.setClosedCB([](uint8_t, uint16_t, uint8_t*, uint16_t) { gBtClosed = true; });
   startBluetooth();
   Serial.println("bt started - pair from Change Grip/Order");
@@ -347,13 +438,33 @@ void loop() {
     lastInfo = now;
     bd_addr_t a;
     gap_local_bd_addr(a);
-    Serial.printf("bt=%d addr=%s | dongle=%d eps=%d xfers=%lu lastres=%d lastlen=%lu reports=%lu wake=%lu/%lu outres=%d | console sent=%lu lastid=0x%02lX ready=%d\n",
+    Serial.printf("bt=%d addr=%s | dongle=%d eps=%d xfers=%lu lastres=%d lastlen=%lu reports=%lu xbox=%d wake=%lu/%lu outres=%d | console sent=%lu lastid=0x%02lX ready=%d\n",
                   (int) PicoBluetoothHID.connected(), bd_addr_to_str(a), (int) vdev.used, (int) vdev.nep,
                   (unsigned long) gXferDone, gLastResult, (unsigned long) gLastLen, (unsigned long) gInCount,
-                  (unsigned long) gWakeTries, (unsigned long) gOutDone, gOutRes,
+                  (int) gXbox, (unsigned long) gWakeTries, (unsigned long) gOutDone, gOutRes,
                   (unsigned long) gOutCount, (unsigned long) gLastOutId, (int) gCore.isReady());
   }
 
+#if RECONNECT
+  if (!PicoBluetoothHID.connected()) {
+    static uint32_t lastTry = 0;
+    static uint8_t tries = 0;
+    static bool loaded = false;
+    if (gPageFailed) { gPageFailed = false; tries = 0; }              // refused/failed: more pages just block scanning, wait for the next press
+    if (gActivity) { gActivity = false; if (now > 4000 && !tries) tries = 4; }   // fresh press: up to 4 tries, never in the first 4 s (pairing)
+    if (tries && now - lastTry >= 2500) {
+      lastTry = now; tries--;
+      if (!loaded) { loadPeers(); loaded = true; }
+      if (gNPeers) {
+        BluetoothLock lock;
+        uint16_t cid;
+        uint8_t err = hid_device_connect(gPeers[gPeerIx], &cid);
+        Serial.printf("reconnecting to %s -> %d (%d left)\n", bd_addr_to_str(gPeers[gPeerIx]), (int) err, (int) tries);
+        if (err == ERROR_CODE_SUCCESS) gPeerIx = (gPeerIx + 1) % gNPeers;   // busy = last page still running
+      } else { tries = 0; Serial.println("no saved Switch (flashing wipes pairing): pair from Change Grip/Order once, then power-cycle"); }
+    }
+  } else gActivity = false;
+#endif
   if (!PicoBluetoothHID.connected()) { delay(5); return; }
 
   if (!macSet) {                                   // tell the Switch our real Bluetooth address in device info
@@ -396,5 +507,6 @@ void loop1() {                                    // core 1
 #if WAKE_DONGLE
   wakeService();
 #endif
+  rumbleService();
   inputService();
 }
