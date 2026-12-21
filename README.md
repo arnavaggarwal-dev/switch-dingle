@@ -19,6 +19,10 @@ Front, KiCad 3D render. The numbers match the legend.
 
 ![annotated 3D front](screenshots/annotated-3d-front.png)
 
+PCB layout in the KiCad PCB editor (red = top copper, blue = bottom copper).
+
+![PCB layout](screenshots/pcb-layout-front.png)
+
 Schematic:
 
 ![schematic](screenshots/schematic.png)
@@ -70,10 +74,6 @@ The other end has a window for the Pico's micro-USB port (for flashing). The rou
 | `experiments/` | Bluetooth bridge toy, not needed to build |
 | `BOM.csv` | Parts list |
 
-## BOM
-
-See [BOM.csv](BOM.csv). Prices are in SGD.
-
 ## Firmware
 - Board: Raspberry Pi Pico 2 W.
 - USB stack: Adafruit TinyUSB.
@@ -95,3 +95,31 @@ See [BOM.csv](BOM.csv). Prices are in SGD.
 - `switchpro_core.h` and `pro_desc.h` (Switch handshake and Pro Controller descriptor) are from GP2040-CE, MIT license.
 - AI was used as a tool to explain C++ and teach me how to accepts and spit out in/out for controller and switch, and was used to verify my controller bytes match the Xbox 360 ones.
 - Experiments is entirely vibe-coded as a fun little plaything, may turn it into a dock with wired and wireless modes.
+
+## BOM
+
+Also in [BOM.csv](BOM.csv). Prices are in SGD, shipping included in the total.
+
+| Part | Qty | Unit price | Line total | Source | Paid by |
+|---|---|---|---|---|---|
+| Pico 2 | 1 | - | - | - | Already own |
+| 1x20 female socket | 2 | - | - | - | Already own |
+| 2x12 female socket | 1 | - | - | - | Already own |
+| 1x40 male pin header | 1 | - | - | - | Already own |
+| 1N5819 diode | 2 | - | - | - | Already own |
+| 22 ohm resistor | 2 | - | - | - | Already own |
+| 10 kohm resistor | 2 | - | - | - | Already own |
+| 10 uF 16 V electrolytic capacitor, pack of 50 | 1 | 2.30 | 2.30 | [AliExpress](https://www.aliexpress.com/item/1005003418743240.html) | Grant |
+| USB-A male plug, 90 degree, DIP, pack of 10 | 1 | 1.13 | 1.13 | [AliExpress](https://www.aliexpress.com/item/32238711276.html) | Grant |
+| USB-A female socket, vertical, DIP, pack of 10 | 1 | 1.06 | 1.06 | [AliExpress](https://www.aliexpress.com/item/1005005593982042.html) | Grant |
+| USB-C plug breakout (Solder Party, USB 2.0 only) | 1 | 3.48 | 3.48 | [Lectronz (Solder Party)](https://www.lectronz.com/products/usb-type-c-plug-breakout-usb-20-only) | Grant |
+| WS2812B LED strip, 3 mm wide, 1 m | 1 | 11.17 | 11.17 | [AliExpress](https://www.aliexpress.com/item/1005009141310697.html) | Grant |
+| M3 x 6 mm screws, pack of 50 | 1 | 2.96 | 2.96 | [AliExpress](https://www.aliexpress.com/item/1005006806801495.html) | Grant |
+| PCB (JLCPCB, 2 layer, 1.6 mm, black, lead-free HASL, qty 5) | 1 | 9.88 | 9.88 | [JLCPCB](https://jlcpcb.com/) | Grant |
+| 3D printed case | 1 | - | - | personal printer | Paying myself |
+| Micro-USB cable | 1 | - | - | - | Already own |
+| 8BitDo Ultimate 2C dongle | 1 | - | - | - | Already own |
+| AliExpress shipping | 1 | 6.85 | 6.85 | AliExpress | Grant |
+| Lectronz shipping | 1 | 8.36 | 8.36 | Lectronz (Solder Party) | Grant |
+| JLCPCB shipping | 1 | 1.95 | 1.95 | JLCPCB | Grant |
+| **Total** | | | **49.14** | | |
