@@ -524,7 +524,7 @@
     "last_paths": {
       "idf": "",
       "netlist": "",
-      "plot": "../",
+      "plot": "./",
       "specctra_dsn": "",
       "step": "switch_dingle.step",
       "vrml": ""
