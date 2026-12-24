@@ -6,23 +6,23 @@ The Switch won't accept the 8BitDo dongle directly, so the Pico reads the dongle
 
 ![assembly](screenshots/3d-full-assembly.png)
 
-##Why I made this
-I had received an 8bitdo ultimate 2c controller from another hack club program. I had to leave it in the box till after finals. 2 months after receiving the box i finally opened it, and tried to use it with my switch, only to realize it didn't work with my Switch OLED. I got extremely upset and decided to build my own solution using parts available to me instead of paying 20 bucks for an official compatibility dongle without any rumble. So I built my own.
+## Why I made this
+I had received an 8bitdo ultimate 2c controller from another hack club program. I had to leave it in the box till after finals. 2 months after receiving the box i finally opened it, and tried to use it with my switch, only to realize it didn't work with my Switch OLED. I got extremely upset and decided to build my own solution using parts available to me instead of paying 20 bucks for an official compatibility dongle without any rumble.n.
 
 ## How it works
 
-- Pico 2 W, one job per core.
+- The Pico 2 W has 2 cores (not sure if this works with other rp2040/rp2350 boards, ideally it shld)
 - **Core 1 = USB host.** Reads the dongle over PIO USB. The dongle stays quiet until it gets the Xbox 360 LED bytes `01 03 06`, then sends 20-byte Xbox 360 reports.
-- **Core 0 = USB device.** Shows up as a Pro Controller (057e:2009), does the Switch handshake, and has a polling rate of 125 Hz, like the original controller.
+- **Core 0 = USB device.** Shows up as a Pro Controller (057e:2009), does the Switch handshake, and has a polling rate of 125 Hz.
 - Rumble: Switch rumble turns into an Xbox 360 motor packet (`00 08 00 L R 00 00 00`) and goes to the dongle.
 
 ## Board
 
-Front, KiCad 3D render. The numbers match the legend.
+Front, KiCad 3D render.
 
-![annotated 3D front](screenshots/annotated-3d-front.png)
+![annotated board](screenshots/annotated-3d-front.png)
 
-PCB layout in the KiCad PCB editor (red = top copper, blue = bottom copper).
+PCB layout.
 
 ![PCB layout](screenshots/pcb-layout-front.png)
 
@@ -31,26 +31,25 @@ Schematic:
 ![schematic](screenshots/schematic.png)
 
 ## Case
-
-Printed LEGO-style case, made in Fusion. Two halves: the tray holds the PCB and the cover goes on top.
+LEGO-style case with two halves: the tray holds the PCB and light strip and the cover goes on top.
 
 ### Outside
 
-Studs on the lid, Technic pinholes in both long walls. There is a window over J2 so the dongle plugs straight into the board, with the 8BitDo heart engraved next to it.
+Studs on the lid, Technic pinholes in both long walls. There is a window over J2 so the dongle plugs straight into the board, with the 8BitDo heart engraved next to it. A second hole over J5 lets the extra GPIO pins come out the top.
 
-![case top](screenshots/case-top.png)
+![case top](screenshots/annotated-case-top.png)
 
 The neck end is the USB-A plug J1, with a Joy-Con engraved on each side.
 
-![case front](screenshots/case-front.png)
+![case front](screenshots/annotated-case-front.png)
 
 The USB-C breakout J3 comes out of a slot in the long wall.
 
-![case side](screenshots/case-side.png)
+![case side](screenshots/annotated-case-side.png)
 
 The other end has a window for the Pico's micro-USB port (for flashing). The round hole next to it lets a micro-USB cable come in from outside and go to the J4 pins (D-, D+, G).
 
-![case back](screenshots/case-back.png)
+![case back](screenshots/annotated-case-back.png)
 
 ### Inside
 
@@ -58,7 +57,7 @@ The other end has a window for the Pico's micro-USB port (for flashing). The rou
 - **RGB notches:** 1 at the Pico end and 2 at the neck end in the tray lip, with matching gaps in the cover. The LED strip wires (J6, J7) go out through them.
 - **Fit:** the cover has a groove and lip that match the tray, with a stop at the neck end.
 
-![case inside](screenshots/case-inside.png)
+![case inside](screenshots/annotated-case-inside.png)
 
 ## Hardware
 
@@ -76,6 +75,7 @@ The other end has a window for the Pico's micro-USB port (for flashing). The rou
 | `screenshots/` | Schematic, PCB, 3D renders |
 | `experiments/` | Bluetooth bridge toy, not needed to build |
 | `BOM.csv` | Parts list |
+| `fabrication/` | Just a clean folder of stuff if you want to build it yourself and don't care much for the details. |
 
 ## Firmware
 - Board: Raspberry Pi Pico 2 W.
@@ -88,10 +88,10 @@ The other end has a window for the Pico's micro-USB port (for flashing). The rou
 
 ## Status
 
-- Works: dongle, every button, both sticks, triggers, rumble.
-- Tested in Steam (shows up as a Pro Controller) and on controllerbuzz.com (rumble).
-- **Not tested on a real Switch yet.**
-- Not done: Home and Capture. The dongle never sends a Guide button.
+- Works: dongle, every button including Home, both sticks, triggers, rumble.
+- Tested on a real Switch (wired), in Steam (shows up as a Pro Controller) and on (controllerbuzz.com)[controllerbuzz.com].
+- Home is the big Guide button on the controller.
+- Not done: Capture. The Xbox 360 report has no button for it.
 
 ## Credits and AI use
 
